@@ -11,6 +11,7 @@ Descarga y abre **index.html** en un navegador moderno. El archivo funciona sin 
 - La partida empieza en pausa. Avanza un mes o controla la velocidad (×1, ×2, ×4).
 - Compra y vende activos; cada mercado posee inventario, impuestos, costes y demanda propios.
 - Desbloquea cinco etapas mediante requisitos de patrimonio, producción y presencia geográfica.
+- Firma contratos comerciales ligados a capacidad productiva, con plazos, preparación, entregas y penalizaciones simuladas.
 - Diversifica entre 15 tipos de activos, 5 sectores y 10 mercados. Optimiza la operación con 4 líneas de mejora.
 - Resuelve 30 dilemas contextualizados con opciones neutras, cobros diferidos, contratos y restricciones reales.
 - Las crisis del mercado son independientes de las investigaciones. Ciertas decisiones generan registros internos que no se muestran hasta una investigación posterior.
