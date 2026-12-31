@@ -1,6 +1,6 @@
 # CEMENT
 
-Simulador económico estratégico en español. Empieza con un comercio en Tánger, Valencia, Houston, Osaka o São Paulo y construye una red empresarial internacional. El sistema conecta decisiones, operaciones, beneficios, responsabilidad y consecuencias diferidas; no existe una puntuación moral visible.
+Simulador económico estratégico en español. Elige Brasil, España, Estados Unidos, Japón o Marruecos y construye una red empresarial internacional desde un pequeño comercio. El sistema conecta decisiones, operaciones, beneficios, responsabilidad y consecuencias diferidas; no existe una puntuación moral visible.
 
 ## Jugar
 
@@ -39,12 +39,21 @@ No se necesitan paquetes npm para compilar ni probar el núcleo.
 | scripts/build.mjs | Ensambla el HTML autónomo |
 | tests/engine.test.cjs | Invariantes y simulaciones completas para cinco orígenes |
 | tests/ui.test.cjs | Prueba del contrato del DOM mediante dobles de prueba |
+| tests/bundle.test.cjs | Ejecuta el HTML generado y verifica las acciones principales |
 | legacy/imperio_de_cimiento.html | Prototipo inicial, conservado sin modificar |
+
+## v2.1 — Pixel / Hotfix
+
+- Corrección crítica del ensamblado: los símbolos de moneda ya no corrompen JavaScript. El bundle final se analiza y ejecuta en las pruebas, no únicamente sus fuentes.
+- Nueva interfaz de juego pixelada, tipografía original incrustada, elección de país sin origen preseleccionado, arranque compacto.
+- Escenas separadas de hogar, empresa y mundo; vivienda opcional con valor de reventa y gastos mensuales; tres situaciones económicas iniciales.
+- Investigaciones que calculan restitución, sanción, restauración y exposición según operaciones afectadas.
+- Compatibilidad con guardados de v2; los gastos de vida se incorporan al cargarlos.
 
 ## Estado de desarrollo
 
 - v2: rediseño completo, módulos, economía por mercados, escenas evolutivas, guardado/importación, rivales ficticios, múltiples escenarios y consecuencias causales.
-- No se ha comprobado todavía el renderizado visual con un navegador real en el entorno de ejecución; la interfaz se prueba por contrato y se puede revisar abriendo index.html.
+- El hotfix de inicio fue comprobado en el despliegue de Cloudflare; la prueba del HTML generado verifica arranque, navegación, adquisición y guardado.
 - Próximos objetivos: calibración prolongada de dificultad, revisión de accesibilidad y diseño visual en navegador real, eventos sectoriales más profundos, infraestructura de seguimiento de pruebas. Los parámetros y mapa son esquemáticos y ficticios.
 
 No incluye seres vivos representados, música, librerías externas ni servicios de seguimiento.
