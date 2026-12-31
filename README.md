@@ -50,6 +50,14 @@ No se necesitan paquetes npm para compilar ni probar el núcleo.
 - Investigaciones que calculan restitución, sanción, restauración y exposición según operaciones afectadas.
 - Compatibilidad con guardados de v2; los gastos de vida se incorporan al cargarlos.
 
+## v2.2 — Jugar primero
+
+- Cuatro destinos principales: Jugar, Negocios, Mundo y Más.
+- Cuatro indicadores permanentes; balances, gráfica y operaciones detalladas accesibles desde Más.
+- Compra rápida y avance del mes desde la escena, con un único objetivo de progresión.
+- Negocios disponibles sin tarjetas bloqueadas, precios y beneficio estimado visibles, detalles desplegables y navegación móvil más amplia.
+- Motor, eventos, arte pixelado y guardados anteriores conservados.
+
 ## Estado de desarrollo
 
 - v2: rediseño completo, módulos, economía por mercados, escenas evolutivas, guardado/importación, rivales ficticios, múltiples escenarios y consecuencias causales.
