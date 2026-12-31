@@ -1,6 +1,6 @@
 {
   "name": "cement-tycoon",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "Sandbox económico estratégico en español, offline y sin dependencias de ejecución.",
   "scripts": {
