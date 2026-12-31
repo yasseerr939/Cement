@@ -14,7 +14,12 @@ assert.match(get('origin-grid').innerHTML,/Marruecos/);
 run("chosenOrigin='morocco';action('new-confirm','')");
 assert.match(get('page').innerHTML,/Test Company/);
 assert.match(get('metrics').innerHTML,/Patrimonio/);
-for(let id of ['business','contracts','world','research','finance','ranking','journal','help','overview']){
+assert.equal((get('metrics').innerHTML.match(/class="metric /g)||[]).length,4);
+assert.equal((get('mobile-nav').innerHTML.match(/data-action="nav"/g)||[]).length,4);
+assert.match(get('page').innerHTML,/quick-buy/);
+run("action('nav','more')");assert.match(get('page').innerHTML,/Cómo jugar/);
+run("action('nav','overview')");
+for(let id of ['business','contracts','world','research','finance','ranking','journal','help','more','overview']){
  run("page='"+id+"';render()");assert(get('page').innerHTML.length>450,id+' renders');
  assert(!get('page').innerHTML.includes('undefined'),id+' not undefined');assert(!get('page').innerHTML.includes('NaN'),id+' not NaN');
 }
@@ -24,4 +29,4 @@ run("let opt=state.pending.order.find(i=>!D[state.pending.id].options[i].corrupt
 assert.equal(run('state.pending'),null);assert(get('modal-root').hidden);assert.equal(run("readSave().month"),4);
 run("action('menu','');action('resume','')");assert.equal(run('state.month'),4);assert.match(get('page').innerHTML,/Test Company/);
 run("state.cash=1e12;state.nextDilemma=999;state.nextShock=999;state.nextIncident=999;for(let i=0;i<12;i++)advance()");assert.equal(run('state.ended'),'victory');assert.match(get('modal').innerHTML,/modo legado/);run("action('continue','')");assert.equal(run('state.ended'),null);assert.equal(run('state.won'),true);
-console.log('PASS DOM contract: all nine screens, purchases, decision modal, save/resume, victory and continuation');
+console.log('PASS DOM contract: all ten screens and simplified navigation, purchases, decision modal, save/resume, victory and continuation');
