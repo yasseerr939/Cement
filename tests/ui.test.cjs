@@ -11,14 +11,14 @@ const ctx=vm.createContext({document,window:{scrollTo(){},addEventListener(){}},
 vm.runInContext(src,ctx);
 const run=s=>vm.runInContext(s,ctx);
 assert.match(get('origin-grid').innerHTML,/Marruecos/);
-run("origin='morocco';action('new-confirm','')");
+run("chosenOrigin='morocco';action('new-confirm','')");
 assert.match(get('page').innerHTML,/Test Company/);
-assert.match(get('metrics').innerHTML,/Patrimonio neto/);
+assert.match(get('metrics').innerHTML,/Patrimonio/);
 for(let id of ['business','contracts','world','research','finance','ranking','journal','help','overview']){
  run("page='"+id+"';render()");assert(get('page').innerHTML.length>450,id+' renders');
  assert(!get('page').innerHTML.includes('undefined'),id+' not undefined');assert(!get('page').innerHTML.includes('NaN'),id+' not NaN');
 }
-run("page='business';render();action('buy','shop')");assert.equal(run("count(state,'shop')"),2);
+run("page='overview';action('view','home')");assert.match(get('page').innerHTML,/Habitación alquilada/);run("action('housing','')");assert.match(get('modal').innerHTML,/TU VIVIENDA/);run("action('close-modal','')");run("page='business';render();action('buy','shop')");assert.equal(run("count(state,'shop')"),2);
 run("for(let i=0;i<4;i++)advance()");assert.equal(run("state.pending.kind"),'choice');assert.match(get('modal').innerHTML,/choice/);assert(!get('modal-root').hidden);
 run("let opt=state.pending.order.find(i=>!D[state.pending.id].options[i].corrupt&&quote(state.pending,D[state.pending.id].options[i]).now+state.cash>=0);action('choice',String(opt??-1))");
 assert.equal(run('state.pending'),null);assert(get('modal-root').hidden);assert.equal(run("readSave().month"),4);
