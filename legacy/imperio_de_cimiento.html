@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMPERIO DE CIMIENTO — Simulador Tycoon de Integridad</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0b0f17;
+      --bg-panel: #111827;
+      --bg-card: #1a2333;
+      --border: #28354a;
+      --gold: #f5b942;
+      --gold-dim: #9c7426;
+      --text: #e5e7eb;
+      --muted: #8b9bb4;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-pixel {
+      font-family: 'Silkscreen', 'JetBrains Mono', monospace;
+    }
+
+    canvas {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    .btn-pixel {
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-pixel:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn-pixel:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .card-country {
+      transition: all 0.2s ease;
+    }
+    .card-country:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(245, 185, 66, 0.12);
+    }
+
+    .tab-active {
+      background: rgba(245, 185, 66, 0.14);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .crisis-pulse {
+      animation: crisisBorder 1.2s infinite alternate;
+    }
+    @keyframes crisisBorder {
+      from { box-shadow: inset 0 0 0 2px rgba(239,68,68,0.4); }
+      to { box-shadow: inset 0 0 28px 2px rgba(239,68,68,0.85); }
+    }
+
+    .modal-backdrop {
+      background: rgba(5, 8, 15, 0.84);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== PANTALLA DE INICIO: SELECCIÓN DE PAÍS ==================== -->
+  <div id="start-screen" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="max-w-6xl w-full">
+      <div class="text-center mb-6 sm:mb-8">
+        <div class="inline-block px-3 py-1 mb-3 text-[11px] uppercase tracking-widest border border-amber-500/40 bg-amber-500/10 text-amber-300 rounded">
+          Simulador Estratégico de Causa y Consecuencia
+        </div>
+        <h1 class="font-pixel text-2xl sm:text-4xl md:text-5xl text-amber-400 tracking-tight drop-shadow">
+          IMPERIO DE CIMIENTO
+        </h1>
+        <p class="mt-3 text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto leading-relaxed">
+          Construye desde cero hasta el puesto <span class="text-amber-300 font-bold">#1 del mundo</span>.
+          Sin atajos ocultos ni piedad: cada decisión queda registrada en los cimientos de tu obra.
+          El tiempo dirá qué estructuras resisten y cuáles colapsan por dentro.
+        </p>
+      </div>
+
+      <div id="country-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <!-- Generado por JS -->
+      </div>
+
+      <div id="selected-country-panel" class="mt-6 bg-[#111827] border border-[#28354a] rounded-xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div class="flex items-start gap-4 w-full md:w-auto">
+          <canvas id="preview-canvas" width="160" height="96" class="rounded border border-slate-700 bg-slate-950 shrink-0 w-32 sm:w-40 h-auto"></canvas>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="preview-name" class="font-pixel text-base sm:text-lg text-amber-400">Estados Unidos</h2>
+              <span id="preview-diff" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 uppercase">Dificultad: Baja-Media</span>
+            </div>
+            <p id="preview-story" class="text-xs text-slate-300 mt-1.5 leading-relaxed max-w-xl"></p>
+            <div id="preview-stats" class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400"></div>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn-pixel w-full md:w-auto shrink-0 px-6 py-3.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-pixel text-sm font-bold tracking-wide shadow-lg shadow-amber-500/20">
+          INICIAR OBRA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INTERFAZ PRINCIPAL DEL JUEGO ==================== -->
+  <div id="game-screen" class="hidden flex-col min-h-screen">
+    <!-- HUD Superior -->
+    <header class="sticky top-0 z-20 bg-[#0d131f]/95 backdrop-blur border-b border-[#28354a] px-3 sm:px-4 py-2">
+      <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <!-- Marca + Fecha -->
+        <div class="flex items-center gap-3">
+          <div class="font-pixel text-xs sm:text-sm text-amber-400 tracking-tight">IMPERIO DE CIMIENTO</div>
+          <div id="hud-date" class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] font-bold text-slate-200">
+            Año 1 · Ene
+          </div>
+          <div id="hud-country-badge" class="hidden sm:inline-block px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] text-amber-300/90 uppercase">
+            EE. UU.
+          </div>
+        </div>
+
+        <!-- Métricas duras -->
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] sm:text-xs">
+          <div title="Patrimonio Neto">
+            <span class="text-slate-400">Patrimonio:</span>
+            <span id="hud-networth" class="font-bold text-amber-400 ml-1">$0</span>
+          </div>
+          <div title="Capital Líquido">
+            <span class="text-slate-400">Liquidez:</span>
+            <span id="hud-cash" class="font-bold text-slate-100 ml-1">$0</span>
+          </div>
+          <div title="Flujo Mensual">
+            <span class="text-slate-400">Flujo/m:</span>
+            <span id="hud-flow" class="font-bold text-emerald-400 ml-1">+$0</span>
+          </div>
+          <div title="Deuda Bancaria">
+            <span class="text-slate-400">Deuda:</span>
+            <span id="hud-debt" class="font-bold text-slate-300 ml-1">$0</span>
+          </div>
+          <div title="Ranking Mundial">
+            <span class="text-slate-400">Rank:</span>
+            <span id="hud-rank" class="font-bold text-sky-300 ml-1">#15,000,000</span>
+          </div>
+        </div>
+
+        <!-- Controles de tiempo -->
+        <div class="flex items-center gap-1">
+          <button data-speed="0" class="speed-btn btn-pixel px-2 py-1 text-[11px] rounded border border-slate-700 bg-slate-800 hover:border-amber-400 text-slate-200">❚❚</button>
+          <button data-speed="1" class="speed-btn btn-pixel px-2 py-1 text-[11px] rounded border border-amber-400 bg-amber-500/20 text-amber-300 font-bold">x1</button>
+          <button data-speed="2" class="speed-btn btn-pixel px-2 py-1 text-[11px] rounded border border-slate-700 bg-slate-800 hover:border-amber-400 text-slate-200">x2</button>
+          <button data-speed="4" class="speed-btn btn-pixel px-2 py-1 text-[11px] rounded border border-slate-700 bg-slate-800 hover:border-amber-400 text-slate-200">x4</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+      <!-- Columna Visual (Canvas Dual) -->
+      <section class="lg:col-span-7 flex flex-col gap-3">
+        <div class="bg-[#111827] border border-[#28354a] rounded-xl overflow-hidden flex flex-col">
+          <!-- Barra de vista -->
+          <div class="flex items-center justify-between px-3 py-2 border-b border-[#28354a] bg-[#0e1522]">
+            <div class="flex items-center gap-2">
+              <button id="btn-view-local" class="btn-pixel px-3 py-1 rounded text-[11px] font-bold border border-amber-400 bg-amber-500/15 text-amber-300">
+                Vista Local
+              </button>
+              <button id="btn-view-map" class="btn-pixel px-3 py-1 rounded text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-slate-300 hover:border-amber-400">
+                Mapa Mundial
+              </button>
+            </div>
+            <div id="scene-label" class="text-[10px] sm:text-[11px] text-slate-400 truncate max-w-[55%]">
+              Nivel 1 · Inicios Humildes
+            </div>
+          </div>
+
+          <!-- Canvas Wrapper -->
+          <div id="canvas-container" class="relative w-full bg-slate-950">
+            <canvas id="main-canvas" width="640" height="340" class="w-full h-auto block"></canvas>
+            <!-- Aviso discreto de estado de crisis si ocurre -->
+            <div id="crisis-banner" class="hidden absolute top-2 left-2 right-2 px-3 py-1.5 rounded bg-red-950/90 border border-red-500 text-red-200 text-[11px] font-bold flex items-center justify-between">
+              <span id="crisis-banner-text">INESTABILIDAD DE MERCADO DETECTADA</span>
+              <span id="crisis-banner-timer" class="text-red-300"></span>
+            </div>
+          </div>
+
+          <!-- Barra de Progreso al #1 -->
+          <div class="px-3 py-2 bg-[#0e1522] border-t border-[#28354a]">
+            <div class="flex items-center justify-between text-[10px] sm:text-[11px] mb-1">
+              <span class="text-slate-400">Meta: <span class="text-slate-200">#1 Mundial ($150.00B)</span></span>
+              <span id="progress-text" class="text-amber-400 font-bold">0.00%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-600 to-amber-300 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resumen rápido de infraestructura y operación -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="bg-[#111827] border border-[#28354a] rounded-lg p-2.5">
+            <div class="text-[10px] text-slate-400">Nivel Arquitectónico</div>
+            <div id="stat-tier" class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">Nivel 1 / 5</div>
+          </div>
+          <div class="bg-[#111827] border border-[#28354a] rounded-lg p-2.5">
+            <div class="text-[10px] text-slate-400">Países Operativos</div>
+            <div id="stat-countries" class="text-xs sm:text-sm font-bold text-slate-100 mt-0.5">1 / 5</div>
+          </div>
+          <div class="bg-[#111827] border border-[#28354a] rounded-lg p-2.5">
+            <div class="text-[10px] text-slate-400">Calidad / Auditoría</div>
+            <div id="stat-quality" class="text-xs sm:text-sm font-bold text-sky-300 mt-0.5">Básica (Nv. 0)</div>
+          </div>
+          <div class="bg-[#111827] border border-[#28354a] rounded-lg p-2.5">
+            <div class="text-[10px] text-slate-400">Estado Global</div>
+            <div id="stat-economy" class="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">Estable</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Columna Tycoon (Pestañas) -->
+      <section class="lg:col-span-5 flex flex-col bg-[#111827] border border-[#28354a] rounded-xl overflow-hidden max-h-[680px]">
+        <!-- Tabs -->
+        <div class="grid grid-cols-4 border-b border-[#28354a] bg-[#0e1522] text-[10px] sm:text-xs font-bold">
+          <button data-tab="assets" class="tab-btn tab-active py-2.5 px-1 border-b-2 border-transparent text-center">Negocios</button>
+          <button data-tab="expand" class="tab-btn py-2.5 px-1 border-b-2 border-transparent text-slate-400 hover:text-slate-200 text-center">Expansión</button>
+          <button data-tab="bank" class="tab-btn py-2.5 px-1 border-b-2 border-transparent text-slate-400 hover:text-slate-200 text-center">Banco</button>
+          <button data-tab="log" class="tab-btn py-2.5 px-1 border-b-2 border-transparent text-slate-400 hover:text-slate-200 text-center">Crónica</button>
+        </div>
+
+        <!-- Contenido de Tabs -->
+        <div class="flex-1 overflow-y-auto p-3 space-y-2.5">
+          <!-- Tab Negocios -->
+          <div id="tab-assets" class="space-y-2.5">
+            <!-- Inversión en Auditoría y Calidad -->
+            <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-sky-300">Auditoría y Calidad Estructural</div>
+                  <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                    Refuerza controles internos, estándares técnicos y cumplimiento legal. Reduce pérdidas en recesiones y protege tus activos.
+                  </p>
+                </div>
+                <span id="qa-level-badge" class="text-[10px] px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/40 text-sky-300 shrink-0">Nv. 0</span>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between">
+                <span id="qa-cost" class="text-[11px] text-amber-300 font-bold">$25,000</span>
+                <button id="btn-buy-qa" class="btn-pixel px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">
+                  Mejorar Control
+                </button>
+              </div>
+            </div>
+
+            <div id="assets-list" class="space-y-2">
+              <!-- Generado por JS -->
+            </div>
+          </div>
+
+          <!-- Tab Expansión -->
+          <div id="tab-expand" class="hidden space-y-2">
+            <p class="text-[11px] text-slate-400 mb-2">
+              Abrir sedes en otros países multiplica tus ingresos totales y diversifica tus rutas comerciales. Cada región tiene su propia fiscalidad y potencial.
+            </p>
+            <div id="expand-list" class="space-y-2">
+              <!-- Generado por JS -->
+            </div>
+          </div>
+
+          <!-- Tab Banco -->
+          <div id="tab-bank" class="hidden space-y-3">
+            <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-3">
+              <div class="text-xs font-bold text-amber-300 mb-1">Situación Crediticia</div>
+              <div class="grid grid-cols-2 gap-2 text-[11px] mt-2">
+                <div class="bg-slate-950 p-2 rounded border border-slate-800">
+                  <div class="text-slate-400">Deuda actual</div>
+                  <div id="bank-debt" class="font-bold text-slate-100 mt-0.5">$0</div>
+                </div>
+                <div class="bg-slate-950 p-2 rounded border border-slate-800">
+                  <div class="text-slate-400">Interés mensual</div>
+                  <div id="bank-interest-rate" class="font-bold text-amber-400 mt-0.5">1.0%</div>
+                </div>
+                <div class="bg-slate-950 p-2 rounded border border-slate-800">
+                  <div class="text-slate-400">Límite disponible</div>
+                  <div id="bank-limit" class="font-bold text-emerald-400 mt-0.5">$0</div>
+                </div>
+                <div class="bg-slate-950 p-2 rounded border border-slate-800">
+                  <div class="text-slate-400">Cuota interés/m</div>
+                  <div id="bank-interest-cost" class="font-bold text-red-300 mt-0.5">$0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-3 space-y-2">
+              <div class="text-xs font-bold text-slate-200">Solicitar Préstamo</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button data-loan="0.1" class="loan-btn btn-pixel py-2 rounded bg-slate-800 border border-slate-600 hover:border-amber-400 text-[11px] font-bold">10% lím.</button>
+                <button data-loan="0.25" class="loan-btn btn-pixel py-2 rounded bg-slate-800 border border-slate-600 hover:border-amber-400 text-[11px] font-bold">25% lím.</button>
+                <button data-loan="0.5" class="loan-btn btn-pixel py-2 rounded bg-slate-800 border border-slate-600 hover:border-amber-400 text-[11px] font-bold">50% lím.</button>
+              </div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-3 space-y-2">
+              <div class="text-xs font-bold text-slate-200">Amortizar Deuda</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button data-repay="0.25" class="repay-btn btn-pixel py-2 rounded bg-emerald-950/60 border border-emerald-700 hover:border-emerald-400 text-[11px] font-bold text-emerald-300">25% deuda</button>
+                <button data-repay="0.5" class="repay-btn btn-pixel py-2 rounded bg-emerald-950/60 border border-emerald-700 hover:border-emerald-400 text-[11px] font-bold text-emerald-300">50% deuda</button>
+                <button data-repay="1" class="repay-btn btn-pixel py-2 rounded bg-emerald-900/70 border border-emerald-500 hover:bg-emerald-800 text-[11px] font-bold text-emerald-100">Liquidar 100%</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab Crónica -->
+          <div id="tab-log" class="hidden space-y-1.5">
+            <div class="text-[11px] text-slate-400 mb-2">
+              Registro cronológico de hitos, aperturas e informes oficiales.
+            </div>
+            <div id="log-list" class="space-y-1.5 text-[11px]">
+              <!-- Generado por JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: DILEMA DE NEGOCIOS (NEUTRAL, SIN PISTAS) ==================== -->
+  <div id="dilemma-modal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-slate-600 rounded-xl max-w-xl w-full p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-3">
+        <span id="dilemma-category" class="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600">
+          Asunto Corporativo
+        </span>
+        <span id="dilemma-date" class="text-[11px] text-slate-400">Año 1 · Mar</span>
+      </div>
+      <h3 id="dilemma-title" class="font-pixel text-sm sm:text-base text-slate-100 leading-snug"></h3>
+      <p id="dilemma-desc" class="text-xs sm:text-sm text-slate-300 mt-2.5 leading-relaxed"></p>
+      <div id="dilemma-options" class="mt-5 space-y-2.5">
+        <!-- Opciones neutrales generadas por JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INFORME DE CONSECUENCIA / MEGACRISIS ==================== -->
+  <div id="consequence-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div id="consequence-box" class="bg-[#140e11] border-2 border-red-600 rounded-xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-red-900/70 pb-3 mb-3">
+        <span id="cons-tag" class="font-pixel text-[11px] text-red-400 uppercase tracking-wider">
+          INFORME OFICIAL DE DAÑOS
+        </span>
+        <span id="cons-date" class="text-[11px] text-red-300/80">Año 5</span>
+      </div>
+      <h3 id="cons-title" class="font-pixel text-base sm:text-lg text-red-300 leading-snug"></h3>
+      <p id="cons-summary" class="text-xs sm:text-sm text-slate-200 mt-2.5 leading-relaxed"></p>
+      <div id="cons-details" class="mt-4 bg-black/50 border border-red-900/60 rounded-lg p-3 max-h-48 overflow-y-auto space-y-2 text-[11px] text-slate-300">
+        <!-- Cadena de hechos -->
+      </div>
+      <div id="cons-impact" class="mt-3 text-xs font-bold text-red-400 bg-red-950/50 border border-red-800/60 rounded p-2.5"></div>
+      <button id="btn-cons-close" class="btn-pixel mt-5 w-full py-2.5 rounded-lg bg-red-700 hover:bg-red-600 text-white font-pixel text-xs">
+        ASUMIR CONSECUENCIAS
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VICTORIA / DERROTA ==================== -->
+  <div id="end-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div id="end-box" class="bg-[#111827] border-2 border-amber-500 rounded-xl max-w-2xl w-full p-6 shadow-2xl">
+      <h2 id="end-title" class="font-pixel text-lg sm:text-2xl text-amber-400 text-center"></h2>
+      <p id="end-subtitle" class="text-xs sm:text-sm text-slate-300 text-center mt-2 leading-relaxed"></p>
+      <div id="end-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-5 text-center"></div>
+      <div id="end-history" class="mt-4 bg-slate-950 border border-slate-700 rounded-lg p-3 max-h-44 overflow-y-auto text-[11px] text-slate-300 space-y-1.5"></div>
+      <button id="btn-restart" class="btn-pixel mt-6 w-full py-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-pixel text-sm font-bold">
+        EMPEZAR DE NUEVO
+      </button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     DATOS BASE: PAÍSES, ACTIVOS Y DILEMAS (100% EN ESPAÑOL, SIN MORALINA)
+     ===================================================================== */
+
+  const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  const VICTORY_TARGET = 150_000_000_000; // $150B para #1 Mundial
+
+  const COUNTRIES = {
+    usa: {
+      id: 'usa',
+      name: 'Estados Unidos',
+      short: 'EE. UU.',
+      difficulty: 'Baja-Media',
+      diffColor: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
+      startCash: 65000,
+      interestRate: 0.008, // 0.8% mensual
+      taxRate: 0.24,
+      incomeMult: 1.30,
+      expandCost: 220000000,
+      auditChanceMult: 1.35,
+      homeLabel: 'Garaje de suburbio',
+      story: 'Capital inicial sólido, crédito barato y acceso a un mercado masivo. La competencia no perdona y los reguladores vigilan cada factura.',
+      palette: {
+        skyTop: '#16243d', skyMid: '#263c5e', ground: '#2a3038',
+        wall: '#7c8b9c', roof: '#3c4654', accent: '#f5b942', trim: '#d1d5db'
+      },
+      mapPos: { x: 135, y: 120 }
+    },
+    spain: {
+      id: 'spain',
+      name: 'España',
+      short: 'España',
+      difficulty: 'Media',
+      diffColor: 'text-amber-300 border-amber-500/40 bg-amber-500/10',
+      startCash: 32000,
+      interestRate: 0.010,
+      taxRate: 0.26,
+      incomeMult: 1.12,
+      expandCost: 120000000,
+      auditChanceMult: 1.15,
+      homeLabel: 'Local de barrio costero',
+      story: 'Equilibrio entre comercio urbano, logística y servicios. Burocracia moderada que exige paciencia y constancia antes de dar el salto global.',
+      palette: {
+        skyTop: '#1c2d4a', skyMid: '#3a567a', ground: '#3e3934',
+        wall: '#c9b79c', roof: '#9a4a35', accent: '#e5b84b', trim: '#f1ece1'
+      },
+      mapPos: { x: 300, y: 118 }
+    },
+    japan: {
+      id: 'japan',
+      name: 'Japón',
+      short: 'Japón',
+      difficulty: 'Media',
+      diffColor: 'text-amber-300 border-amber-500/40 bg-amber-500/10',
+      startCash: 40000,
+      interestRate: 0.006,
+      taxRate: 0.27,
+      incomeMult: 1.25,
+      expandCost: 180000000,
+      auditChanceMult: 1.30,
+      homeLabel: 'Local estrecho de neón y hormigón',
+      story: 'Entorno de altísima exigencia técnica y costes elevados. El rigor en la calidad y la disciplina abren las puertas de la tecnología avanzada.',
+      palette: {
+        skyTop: '#13172b', skyMid: '#24294a', ground: '#262933',
+        wall: '#5a6375', roof: '#2d3340', accent: '#38bdf8', trim: '#e2e8f0'
+      },
+      mapPos: { x: 525, y: 125 }
+    },
+    brazil: {
+      id: 'brazil',
+      name: 'Brasil',
+      short: 'Brasil',
+      difficulty: 'Media-Alta',
+      diffColor: 'text-orange-300 border-orange-500/40 bg-orange-500/10',
+      startCash: 20000,
+      interestRate: 0.015,
+      taxRate: 0.22,
+      incomeMult: 1.05,
+      expandCost: 85000000,
+      auditChanceMult: 1.0,
+      homeLabel: 'Local de ladrillo visto',
+      story: 'Recursos naturales inmensos y gran potencial de exportación, pero con crédito más caro e inflación que obliga a cuidar el flujo de caja.',
+      palette: {
+        skyTop: '#18323e', skyMid: '#2d5c62', ground: '#383029',
+        wall: '#a65e46', roof: '#6e3828', accent: '#facc15', trim: '#e7d7c9'
+      },
+      mapPos: { x: 205, y: 230 }
+    },
+    morocco: {
+      id: 'morocco',
+      name: 'Marruecos',
+      short: 'Marruecos',
+      difficulty: 'Alta',
+      diffColor: 'text-red-300 border-red-500/40 bg-red-500/10',
+      startCash: 10000,
+      interestRate: 0.014,
+      taxRate: 0.20,
+      incomeMult: 0.92,
+      expandCost: 60000000,
+      auditChanceMult: 0.95,
+      homeLabel: 'Azotea encalada en la medina',
+      story: 'Poco capital inicial y trámites lentos, pero una posición estratégica entre Europa y África. Si construyes con firmeza desde abajo, la escala es enorme.',
+      palette: {
+        skyTop: '#1f2b48', skyMid: '#5a4d5c', ground: '#473c32',
+        wall: '#d8cec1', roof: '#b56e4b', accent: '#eab308', trim: '#f5f0e6'
+      },
+      mapPos: { x: 295, y: 152 }
+    }
+  };
+
+  const ASSET_DEFS = [
+    // BASE
+    { id: 'comercio', tier: 'Base', name: 'Comercio Local', desc: 'Punto de venta y distribución de barrio.', baseCost: 5000, income: 620, growth: 1.24 },
+    { id: 'taller', tier: 'Base', name: 'Taller / Manufactura', desc: 'Producción física de bienes y piezas.', baseCost: 22000, income: 2800, growth: 1.26 },
+    { id: 'digital', tier: 'Base', name: 'Servicios Digitales', desc: 'Software, soporte remoto y contratos B2B.', baseCost: 90000, income: 12500, growth: 1.27 },
+    // ESCALA
+    { id: 'logistica', tier: 'Escala', name: 'Logística y Flota', desc: 'Almacenes, camiones y contenedores.', baseCost: 480000, income: 68000, growth: 1.28 },
+    { id: 'fabrica', tier: 'Escala', name: 'Planta Industrial', desc: 'Líneas automatizadas de producción a escala.', baseCost: 2800000, income: 420000, growth: 1.29 },
+    { id: 'export', tier: 'Escala', name: 'Terminal de Exportación', desc: 'Rutas marítimas y contratos aduaneros.', baseCost: 16000000, income: 2500000, growth: 1.30 },
+    // ÉLITE
+    { id: 'energia', tier: 'Élite', name: 'Infraestructura Energética', desc: 'Parques solares y redes de distribución.', baseCost: 110000000, income: 18000000, growth: 1.31 },
+    { id: 'datos', tier: 'Élite', name: 'Centros de Datos & IA', desc: 'Nubes industriales y procesamiento global.', baseCost: 850000000, income: 145000000, growth: 1.32 },
+    { id: 'global', tier: 'Élite', name: 'Consorcio Global', desc: 'Redes intercontinentales de suministro.', baseCost: 6500000000, income: 1200000000, growth: 1.34 }
+  ];
+
+  // 20 Dilemas realistas. Ninguno dice cuál es el "bueno" ni el "malo".
+  const DILEMMAS = [
+    {
+      id: 'd1', category: 'Permisos y Aduanas',
+      title: 'Acelerar licencia de apertura',
+      desc: 'El expediente lleva semanas retenido en oficina técnica. Un gestor externo comenta que puede liberarlo hoy mismo con un pago en efectivo sin recibo.',
+      options: [
+        { label: 'Pagar el cargo de gestión y abrir ya', effectText: 'Ahorra tiempo y suma ingresos inmediatos', cashPct: 0.08, corrupt: true, severity: 2, confession: 'Pago irregular en efectivo para eludir el trámite oficial de licencia.' },
+        { label: 'Esperar la resolución oficial del expediente', effectText: 'Asume un coste administrativo temporal', cashPct: -0.04, corrupt: false }
+      ]
+    },
+    {
+      id: 'd2', category: 'Control Técnico',
+      title: 'Prueba de seguridad en almacén',
+      desc: 'La empresa certificadora pide una revisión estructural adicional antes de operar. Un proveedor sugiere firmar el papel estándar sin hacer la prueba para ahorrar un 30%.',
+      options: [
+        { label: 'Firmar sin ejecutar la prueba física', effectText: 'Liquidez inmediata por ahorro técnico', cashPct: 0.12, corrupt: true, severity: 3, confession: 'Omisión deliberada de pruebas de seguridad estructural para reducir costes.' },
+        { label: 'Ejecutar la revisión completa y pagar el coste', effectText: 'Gasto puntual en certificación', cashPct: -0.05, corrupt: false }
+      ]
+    },
+    {
+      id: 'd3', category: 'Fiscalidad',
+      title: 'Ajuste de cierre anual',
+      desc: 'Un asesor propone facturar parte de los ingresos de este trimestre mediante una sociedad pantalla en el exterior para reducir la carga fiscal.',
+      options: [
+        { label: 'Utilizar la sociedad pantalla este año', effectText: 'Aumenta el efectivo disponible', cashPct: 0.15, corrupt: true, severity: 3, confession: 'Desvío de facturación mediante sociedad opaca para evadir impuestos.' },
+        { label: 'Declarar el 100% en la contabilidad principal', effectText: 'Se abona la cuota tributaria íntegra', cashPct: -0.03, corrupt: false }
+      ]
+    },
+    {
+      id: 'd4', category: 'Licitación Pública',
+      title: 'Documento confidencial de rival',
+      desc: 'Llega a tu mesa una copia filtrada con el presupuesto exacto que tu competidor presentó para un contrato importante.',
+      options: [
+        { label: 'Ajustar tu oferta usando esos datos', effectText: 'Adjudicación rápida con margen asegurado', cashPct: 0.14, corrupt: true, severity: 2, confession: 'Uso de información confidencial filtrada para manipular una licitación.' },
+        { label: 'Descartar el archivo y presentar tu oferta real', effectText: 'Mantiene el proceso estándar', cashPct: -0.02, corrupt: false }
+      ]
+    },
+    {
+      id: 'd5', category: 'Materiales',
+      title: 'Lote de acero sin trazabilidad',
+      desc: 'Un distribuidor ofrece acero un 35% más barato que el precio de mercado. No incluye certificados de origen ni ensayos de resistencia.',
+      options: [
+        { label: 'Comprar el lote sin certificados', effectText: 'Fuerte ahorro en suministro', cashPct: 0.11, corrupt: true, severity: 3, confession: 'Compra de material industrial sin trazabilidad ni garantía de resistencia.' },
+        { label: 'Comprar acero certificado al precio de mercado', effectText: 'Mayor desembolso en materiales', cashPct: -0.04, corrupt: false }
+      ]
+    },
+    {
+      id: 'd6', category: 'Contratos',
+      title: 'Cláusula en letra pequeña',
+      desc: 'Un cliente importante no ha leído el anexo que duplica la penalización por retrasos y reduce las garantías de tu servicio.',
+      options: [
+        { label: 'Mantener el anexo sin mencionarlo', effectText: 'Asegura margen extra en el contrato', cashPct: 0.09, corrupt: true, severity: 2, confession: 'Ocultación deliberada de cláusulas abusivas en contrato comercial.' },
+        { label: 'Aclarar las condiciones antes de firmar', effectText: 'Posible retraso en la firma', cashPct: -0.01, corrupt: false }
+      ]
+    },
+    {
+      id: 'd7', category: 'Residuos Industriales',
+      title: 'Gestión de subproductos químicos',
+      desc: 'La planta especializada cobra una tarifa alta por tratar los residuos. Un transportista ofrece "encargarse de ellos" por una fracción del precio sin dar justificantes.',
+      options: [
+        { label: 'Contratar al transportista barato sin justificantes', effectText: 'Reduce costes operativos del mes', cashPct: 0.10, corrupt: true, severity: 3, confession: 'Vertido no controlado de residuos industriales sin tratamiento legal.' },
+        { label: 'Pagar a la planta de tratamiento autorizada', effectText: 'Cumple protocolo de residuos', cashPct: -0.05, corrupt: false }
+      ]
+    },
+    {
+      id: 'd8', category: 'Inspección Aduanera',
+      title: 'Contenedor retenido en puerto',
+      desc: 'Un cargamento se encuentra parado por una discrepancia menor en el código arancelario. Un intermediario ofrece cambiar el código a uno exento de tasas.',
+      options: [
+        { label: 'Modificar el código para evitar la tasa', effectText: 'Libera el cargamento sin aranceles', cashPct: 0.10, corrupt: true, severity: 2, confession: 'Falsificación de clasificación arancelaria para eludir tasas de importación.' },
+        { label: 'Rectificar la documentación y pagar la tasa real', effectText: 'Coste administrativo de aduana', cashPct: -0.03, corrupt: false }
+      ]
+    },
+    {
+      id: 'd9', category: 'Contabilidad',
+      title: 'Valoración de inventario',
+      desc: 'Para mejorar los números del trimestre y atraer financiación, el departamento contable plantea inflar el valor estimado de las existencias obsoletas.',
+      options: [
+        { label: 'Registrar el valor inflado en el balance', effectText: 'Inyección rápida de confianza y caja', cashPct: 0.13, corrupt: true, severity: 3, confession: 'Alteración contable del valor de inventario para maquillar resultados.' },
+        { label: 'Valorar el inventario a su precio real', effectText: 'Balance ajustado a la realidad', cashPct: -0.02, corrupt: false }
+      ]
+    },
+    {
+      id: 'd10', category: 'Tecnología',
+      title: 'Código propietario sin licencia',
+      desc: 'Un equipo externo ofrece entregar un módulo crítico usando librerías comerciales sin pagar las licencias correspondientes.',
+      options: [
+        { label: 'Integrar el módulo sin licencias', effectText: 'Ahorro en desarrollo y entrega rápida', cashPct: 0.09, corrupt: true, severity: 2, confession: 'Apropiación de software propietario sin licencia comercial.' },
+        { label: 'Adquirir las licencias o desarrollar propio', effectText: 'Mayor inversión en tecnología', cashPct: -0.04, corrupt: false }
+      ]
+    },
+    {
+      id: 'd11', category: 'Inmobiliaria',
+      title: 'Cambio de uso de suelo',
+      desc: 'Un terreno agrícola a bajo precio podría recalificarse como industrial si un contacto municipal modifica un informe técnico.',
+      options: [
+        { label: 'Aprobar la compra con el acuerdo informal', effectText: 'Plusvalía inmediata en cartera', cashPct: 0.16, corrupt: true, severity: 3, confession: 'Alteración de informe técnico municipal para recalificar suelo.' },
+        { label: 'Adquirir suelo ya calificado como industrial', effectText: 'Mayor coste inicial de compra', cashPct: -0.05, corrupt: false }
+      ]
+    },
+    {
+      id: 'd12', category: 'Suministros',
+      title: 'Recorte de espesor en embalaje',
+      desc: 'Reducir la calidad del embalaje ahorra miles de unidades monetarias al mes, aunque eleva la probabilidad de roturas durante el transporte largo.',
+      options: [
+        { label: 'Usar embalaje inferior y negar reclamos menores', effectText: 'Ahorro mensual en logística', cashPct: 0.08, corrupt: true, severity: 1, confession: 'Reducción deliberada de calidad en entrega y bloqueo de garantías.' },
+        { label: 'Mantener el embalaje de protección estándar', effectText: 'Gasto estable en empaquetado', cashPct: -0.02, corrupt: false }
+      ]
+    },
+    {
+      id: 'd13', category: 'Finanzas',
+      title: 'Factura duplicada del proveedor',
+      desc: 'Un error en el sistema permitió cobrar dos veces un servicio grande a un cliente corporativo que no ha detectado el fallo.',
+      options: [
+        { label: 'Dejar el ingreso hasta que alguien reclame', effectText: 'Aumenta la liquidez del mes', cashPct: 0.07, corrupt: true, severity: 2, confession: 'Retención indebida de un cobro duplicado por error de facturación.' },
+        { label: 'Emitir abono inmediato y devolver el exceso', effectText: 'Devolución del importe cobrado', cashPct: -0.02, corrupt: false }
+      ]
+    },
+    {
+      id: 'd14', category: 'Energía',
+      title: 'Desvío en contador industrial',
+      desc: 'Un técnico ofrece instalar un puente en el medidor eléctrico de una nave para reducir en un 40% la factura de suministro.',
+      options: [
+        { label: 'Instalar el puente en el medidor', effectText: 'Reducción fuerte de factura eléctrica', cashPct: 0.09, corrupt: true, severity: 2, confession: 'Manipulación de medidor eléctrico para defraudación de suministro.' },
+        { label: 'Mantener la lectura oficial e invertir en eficiencia', effectText: 'Coste normal de energía', cashPct: -0.03, corrupt: false }
+      ]
+    },
+    {
+      id: 'd15', category: 'Mercados',
+      title: 'Rumor interesado en prensa',
+      desc: 'Una agencia ofrece difundir un informe exagerado sobre las pérdidas de una empresa rival para comprar sus activos a precio de saldo.',
+      options: [
+        { label: 'Financiar la campaña de desinformación', effectText: 'Compra de activos por debajo de valor', cashPct: 0.14, corrupt: true, severity: 3, confession: 'Manipulación de mercado mediante informes falsos contra competidor.' },
+        { label: 'Rechazar la propuesta y competir por mérito', effectText: 'Sin impacto extraordinario en caja', cashPct: 0, corrupt: false }
+      ]
+    },
+    {
+      id: 'd16', category: 'Datos',
+      title: 'Venta de base de registros',
+      desc: 'Un intermediario ofrece pagar una suma elevada por el historial de transacciones y datos técnicos de tus clientes.',
+      options: [
+        { label: 'Vender el archivo de forma anónima', effectText: 'Ingreso extraordinario inmediato', cashPct: 0.12, corrupt: true, severity: 2, confession: 'Comercialización no autorizada de datos privados de clientes.' },
+        { label: 'Proteger los datos y denegar la venta', effectText: 'Sin ingreso adicional', cashPct: 0, corrupt: false }
+      ]
+    },
+    {
+      id: 'd17', category: 'Seguros',
+      title: 'Ampliación de siniestro',
+      desc: 'Una avería menor en un almacén podría declararse como daño grave total para cobrar una indemnización mucho más alta de la aseguradora.',
+      options: [
+        { label: 'Declarar el siniestro como daño total', effectText: 'Cobro elevado del seguro', cashPct: 0.13, corrupt: true, severity: 3, confession: 'Fraude a entidad aseguradora exagerando daños de una avería menor.' },
+        { label: 'Declarar únicamente el coste real de reparación', effectText: 'Cobertura ajustada a los hechos', cashPct: -0.02, corrupt: false }
+      ]
+    },
+    {
+      id: 'd18', category: 'Expansión',
+      title: 'Alianza con monopolio local',
+      desc: 'Un grupo dominante ofrece repartirse el mercado a cambio de fijar precios artificialmente altos para impedir la entrada de terceros.',
+      options: [
+        { label: 'Firmar el pacto de fijación de precios', effectText: 'Márgenes elevados sin competencia', cashPct: 0.15, corrupt: true, severity: 3, confession: 'Acuerdo ilegal de cártel y fijación de precios contra la libre competencia.' },
+        { label: 'Operar de forma independiente con precios reales', effectText: 'Competencia normal de mercado', cashPct: -0.01, corrupt: false }
+      ]
+    }
+  ];
+
+  /* =====================================================================
+     ESTADO DEL JUEGO
+     ===================================================================== */
+  const state = {
+    started: false,
+    countryId: 'usa',
+    year: 1,
+    month: 0, // 0..11
+    speed: 1, // 0, 1, 2, 4
+    pausedByModal: false,
+    view: 'local', // 'local' | 'map'
+    activeTab: 'assets',
+
+    cash: 0,
+    debt: 0,
+    qaLevel: 0,
+    assets: {},
+    unlockedCountries: [],
+
+    // Oculto: la "Caja Negra" nunca se muestra hasta que detona
+    blackBox: [],
+    triggeredHistory: [],
+    usedDilemmas: new Set(),
+
+    // Estado visual/crisis
+    crisisMonthsLeft: 0,
+    crisisSeverity: 0, // 0 normal, 1 local, 2 global
+    globalCrisisActive: false,
+    skyPhase: 0,
+    fireIntensity: 0,
+
+    // Temporizadores
+    nextDilemmaIn: 5,
+    nextCheckIn: 14,
+    lastTick: 0,
+    tickAccum: 0,
+    animTime: 0,
+    ended: false
+  };
+
+  /* =====================================================================
+     UTILIDADES DE FORMATO
+     ===================================================================== */
+  function fmtMoney(n) {
+    const neg = n < 0;
+    const abs = Math.abs(n);
+    let str = '';
+    if (abs >= 1e12) str = (abs / 1e12).toFixed(2) + 'T';
+    else if (abs >= 1e9) str = (abs / 1e9).toFixed(2) + 'B';
+    else if (abs >= 1e6) str = (abs / 1e6).toFixed(2) + 'M';
+    else if (abs >= 1e3) str = (abs / 1e3).toFixed(1) + 'K';
+    else str = Math.round(abs).toString();
+    return (neg ? '-$' : '$') + str;
+  }
+
+  function getCountry() {
+    return COUNTRIES[state.countryId];
+  }
+
+  function getAssetCost(def, count) {
+    return Math.round(def.baseCost * Math.pow(def.growth, count));
+  }
+
+  function getTotalAssetValue() {
+    let total = 0;
+    for (const def of ASSET_DEFS) {
+      const c = state.assets[def.id] || 0;
+      for (let i = 0; i < c; i++) {
+        total += getAssetCost(def, i) * 0.75; // Valor realizable de activo
+      }
+    }
+    return total;
+  }
+
+  function getNetWorth() {
+    return state.cash + getTotalAssetValue() - state.debt;
+  }
+
+  function getExpansionMult() {
+    let mult = 1;
+    for (const cid of state.unlockedCountries) {
+      if (cid !== state.countryId) mult += 0.35;
+    }
+    return mult;
+  }
+
+  function getMonthlyIncomeGross() {
+    let base = 0;
+    for (const def of ASSET_DEFS) {
+      base += (state.assets[def.id] || 0) * def.income;
+    }
+    const c = getCountry();
+    const crisisMult = state.globalCrisisActive ? 0.35 : (state.crisisMonthsLeft > 0 ? 0.60 : 1.0);
+    return base * c.incomeMult * getExpansionMult() * crisisMult;
+  }
+
+  function getMonthlyInterest() {
+    return state.debt * getCountry().interestRate;
+  }
+
+  function getMonthlyNetFlow() {
+    const gross = getMonthlyIncomeGross();
+    const tax = gross * getCountry().taxRate;
+    return gross - tax - getMonthlyInterest();
+  }
+
+  function getCreditLimit() {
+    const nw = Math.max(0, getNetWorth());
+    return Math.max(15000, nw * 0.65);
+  }
+
+  function getWorldRank() {
+    const nw = Math.max(1, getNetWorth());
+    if (nw >= VICTORY_TARGET) return 1;
+    const ratio = Math.log10(nw) / Math.log10(VICTORY_TARGET);
+    const clamped = Math.max(0, Math.min(1, ratio));
+    const rank = Math.round(15000000 * Math.pow(1 - clamped, 3.2)) + 2;
+    return Math.max(2, rank);
+  }
+
+  function getVisualTier() {
+    const nw = getNetWorth();
+    if (nw >= 25_000_000_000) return 5;
+    if (nw >= 500_000_000) return 4;
+    if (nw >= 15_000_000) return 3;
+    if (nw >= 400_000) return 2;
+    return 1;
+  }
+
+  function getTierName(tier) {
+    const c = getCountry();
+    if (tier === 1) return c.homeLabel;
+    if (tier === 2) return 'Taller y Almacén';
+    if (tier === 3) return 'Sede y Fábrica Moderna';
+    if (tier === 4) return 'Complejo Arquitectónico';
+    return 'Rascacielos Corporativo Global';
+  }
+
+  function addLog(text, type = 'normal') {
+    const logList = document.getElementById('log-list');
+    const div = document.createElement('div');
+    const dateStr = `A${state.year}·${MONTHS[state.month]}`;
+    let cls = 'bg-slate-900 border-slate-700 text-slate-300';
+    if (type === 'danger') cls = 'bg-red-950/50 border-red-800 text-red-200';
+    if (type === 'good') cls = 'bg-emerald-950/40 border-emerald-800 text-emerald-200';
+    if (type === 'gold') cls = 'bg-amber-950/40 border-amber-700 text-amber-200';
+    div.className = `p-2 rounded border ${cls} leading-snug`;
+    div.innerHTML = `<span class="text-slate-400 font-bold mr-1.5">[${dateStr}]</span>${text}`;
+    logList.prepend(div);
+    while (logList.children.length > 60) {
+      logList.removeChild(logList.lastChild);
+    }
+  }
+
+  /* =====================================================================
+     MOTOR DE DIBUJO PIXEL ART (CERO SERES VIVOS)
+     ===================================================================== */
+  function px(ctx, x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function drawLocalScene(ctx, w, h, country, tier, t, isCrisis, fireAmt) {
+    ctx.imageSmoothingEnabled = false;
+    const pal = country.palette;
+
+    // Cielo
+    const skyTop = isCrisis ? '#2a0d12' : pal.skyTop;
+    const skyMid = isCrisis ? '#4f1b20' : pal.skyMid;
+    const grad = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+    grad.addColorStop(0, skyTop);
+    grad.addColorStop(1, skyMid);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Estrellas geométricas
+    if (!isCrisis) {
+      for (let i = 0; i < 24; i++) {
+        const sx = (i * 73) % w;
+        const sy = (i * 41) % (h * 0.42);
+        const blink = ((Math.sin(t * 2 + i) + 1) * 0.5) > 0.35;
+        if (blink) px(ctx, sx, sy, 2, 2, i % 5 === 0 ? '#fde68a' : '#cbd5e1');
+      }
+    }
+
+    // Sol / Luna geométrico
+    const sunX = w * 0.82;
+    const sunY = h * 0.22;
+    px(ctx, sunX - 16, sunY - 16, 32, 32, isCrisis ? '#7f1d1d' : '#fef08a');
+    px(ctx, sunX - 12, sunY - 12, 24, 24, isCrisis ? '#dc2626' : '#fde047');
+
+    // Nubes pixeladas en movimiento
+    const cloudColor = isCrisis ? '#3f2226' : 'rgba(226,232,240,0.22)';
+    for (let i = 0; i < 4; i++) {
+      const cx = ((t * (8 + i * 2) + i * 190) % (w + 120)) - 60;
+      const cy = 28 + i * 22;
+      px(ctx, cx, cy, 44, 10, cloudColor);
+      px(ctx, cx + 10, cy - 6, 26, 6, cloudColor);
+    }
+
+    // Horizonte / Silueta urbana lejana
+    const groundY = Math.round(h * 0.72);
+    for (let x = 0; x < w; x += 28) {
+      const bh = 18 + ((x * 13) % 42);
+      px(ctx, x, groundY - bh, 24, bh, isCrisis ? '#1c1214' : '#131c2e');
+      if (tier >= 3 && !isCrisis) {
+        for (let wy = groundY - bh + 6; wy < groundY - 6; wy += 8) {
+          if ((x + wy) % 3 !== 0) px(ctx, x + 6, wy, 4, 4, 'rgba(245,185,66,0.35)');
+          if ((x + wy) % 2 === 0) px(ctx, x + 14, wy, 4, 4, 'rgba(245,185,66,0.25)');
+        }
+      }
+    }
+
+    // Suelo y carretera
+    px(ctx, 0, groundY, w, h - groundY, pal.ground);
+    px(ctx, 0, groundY + 18, w, 34, '#1b2029'); // Asfalto
+    px(ctx, 0, groundY + 17, w, 2, '#475569');
+    px(ctx, 0, groundY + 52, w, 2, '#475569');
+    for (let dx = 10; dx < w; dx += 36) {
+      px(ctx, dx, groundY + 34, 18, 2, '#64748b');
+    }
+
+    // Vehículos geométricos simples (camiones / transporte, sin seres vivos)
+    if (tier >= 2) {
+      const tx = Math.round((t * 38) % (w + 80)) - 40;
+      px(ctx, tx, groundY + 22, 34, 12, '#cbd5e1');
+      px(ctx, tx + 26, groundY + 26, 10, 8, pal.accent);
+      px(ctx, tx + 4, groundY + 33, 6, 4, '#0f172a');
+      px(ctx, tx + 24, groundY + 33, 6, 4, '#0f172a');
+    }
+    if (tier >= 4) {
+      const tx2 = w - Math.round((t * 48) % (w + 100)) + 40;
+      px(ctx, tx2, groundY + 38, 28, 10, '#94a3b8');
+      px(ctx, tx2, groundY + 40, 8, 6, '#38bdf8');
+      px(ctx, tx2 + 4, groundY + 47, 5, 3, '#0f172a');
+      px(ctx, tx2 + 19, groundY + 47, 5, 3, '#0f172a');
+    }
+
+    // Farolas
+    const lampColor = isCrisis ? '#ef4444' : '#fde047';
+    for (let lx = 48; lx < w; lx += 160) {
+      px(ctx, lx, groundY - 28, 3, 28, '#334155');
+      px(ctx, lx - 3, groundY - 30, 9, 4, lampColor);
+      if (!isCrisis) {
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.08)';
+        ctx.fillRect(lx - 18, groundY - 26, 39, 28);
+      }
+    }
+
+    // ---- ARQUITECTURA PRINCIPAL EVOLUTIVA POR PAÍS Y NIVEL ----
+    const cx = Math.round(w / 2);
+
+    if (tier === 1) {
+      // Nivel 1: Humilde inicio específico por país
+      if (country.id === 'morocco') {
+        // Azotea encalada / casa de medina
+        px(ctx, cx - 80, groundY - 72, 160, 72, pal.wall);
+        px(ctx, cx - 84, groundY - 80, 168, 8, pal.trim);
+        // Almenas geométricas
+        for (let x = cx - 78; x < cx + 78; x += 18) px(ctx, x, groundY - 86, 8, 6, pal.wall);
+        // Arco de puerta
+        px(ctx, cx - 16, groundY - 40, 32, 40, '#2c1e16');
+        px(ctx, cx - 12, groundY - 46, 24, 6, '#2c1e16');
+        // Toldo
+        px(ctx, cx - 64, groundY - 44, 34, 8, pal.roof);
+        px(ctx, cx - 56, groundY - 28, 18, 16, '#fbbf24');
+        // Antena / depósito azotea
+        px(ctx, cx + 44, groundY - 98, 22, 18, '#64748b');
+        px(ctx, cx + 48, groundY - 102, 14, 4, '#94a3b8');
+      } else if (country.id === 'usa') {
+        // Garaje de suburbio
+        px(ctx, cx - 90, groundY - 62, 180, 62, pal.wall);
+        px(ctx, cx - 98, groundY - 74, 196, 12, pal.roof);
+        px(ctx, cx - 76, groundY - 84, 152, 10, pal.roof);
+        // Persiana metálica
+        px(ctx, cx - 44, groundY - 46, 88, 46, '#cbd5e1');
+        for (let ry = groundY - 42; ry < groundY; ry += 6) px(ctx, cx - 44, ry, 88, 2, '#94a3b8');
+        // Cajas y luz
+        px(ctx, cx + 56, groundY - 18, 16, 18, '#b45309');
+        px(ctx, cx + 62, groundY - 30, 12, 12, '#d97706');
+        px(ctx, cx - 74, groundY - 44, 18, 18, '#fde047');
+      } else if (country.id === 'japan') {
+        // Local estrecho de hormigón y neón
+        px(ctx, cx - 48, groundY - 96, 96, 96, pal.wall);
+        px(ctx, cx - 52, groundY - 102, 104, 6, pal.roof);
+        // Cartel de neón geométrico
+        px(ctx, cx + 48, groundY - 84, 16, 46, '#0ea5e9');
+        px(ctx, cx + 52, groundY - 78, 8, 34, isCrisis ? '#ef4444' : '#7dd3fc');
+        // Escaparate
+        px(ctx, cx - 34, groundY - 38, 68, 38, '#1e293b');
+        px(ctx, cx - 30, groundY - 34, 60, 26, '#38bdf8');
+        px(ctx, cx - 30, groundY - 68, 22, 16, '#fde68a');
+        px(ctx, cx + 8, groundY - 68, 22, 16, '#fde68a');
+      } else if (country.id === 'brazil') {
+        // Local de ladrillo visto
+        px(ctx, cx - 82, groundY - 68, 164, 68, pal.wall);
+        px(ctx, cx - 88, groundY - 76, 176, 8, pal.roof);
+        for (let by = groundY - 60; by < groundY - 8; by += 12) {
+          px(ctx, cx - 76, by, 14, 4, '#8b4513');
+          px(ctx, cx + 58, by + 4, 14, 4, '#8b4513');
+        }
+        px(ctx, cx - 24, groundY - 42, 48, 42, '#1e293b');
+        px(ctx, cx - 64, groundY - 44, 24, 18, '#facc15');
+        px(ctx, cx + 40, groundY - 44, 24, 18, '#facc15');
+      } else {
+        // España: local de barrio costero
+        px(ctx, cx - 86, groundY - 78, 172, 78, pal.wall);
+        px(ctx, cx - 92, groundY - 88, 184, 10, pal.roof);
+        px(ctx, cx - 26, groundY - 38, 52, 38, '#3f2e21');
+        // Balcones
+        px(ctx, cx - 68, groundY - 64, 34, 22, '#fef08a');
+        px(ctx, cx - 72, groundY - 48, 42, 6, '#1f2937');
+        px(ctx, cx + 34, groundY - 64, 34, 22, '#fef08a');
+        px(ctx, cx + 30, groundY - 48, 42, 6, '#1f2937');
+      }
+    } else if (tier === 2) {
+      // Taller y almacén
+      px(ctx, cx - 135, groundY - 86, 180, 86, pal.wall);
+      px(ctx, cx - 140, groundY - 96, 190, 10, pal.roof);
+      px(ctx, cx + 45, groundY - 64, 95, 64, '#334155');
+      px(ctx, cx + 45, groundY - 72, 95, 8, '#1e293b');
+      // Ventanas y portón de carga
+      for (let wx = cx - 120; wx < cx + 20; wx += 32) {
+        px(ctx, wx, groundY - 72, 18, 14, isCrisis ? '#7f1d1d' : '#fde047');
+      }
+      px(ctx, cx - 90, groundY - 42, 64, 42, '#475569');
+      px(ctx, cx + 68, groundY - 38, 50, 38, '#64748b');
+      // Cajas en muelle
+      px(ctx, cx + 148, groundY - 20, 18, 20, '#b45309');
+      px(ctx, cx + 168, groundY - 14, 14, 14, '#d97706');
+    } else if (tier === 3) {
+      // Sede y fábrica moderna
+      px(ctx, cx - 150, groundY - 130, 110, 130, pal.wall);
+      px(ctx, cx - 40, groundY - 92, 190, 92, '#334155');
+      px(ctx, cx - 44, groundY - 100, 198, 8, pal.accent);
+      // Chimeneas limpias
+      px(ctx, cx + 100, groundY - 142, 16, 42, '#64748b');
+      px(ctx, cx + 124, groundY - 130, 16, 30, '#64748b');
+      // Ventanas edificio
+      for (let wy = groundY - 118; wy < groundY - 16; wy += 16) {
+        for (let wx = cx - 140; wx < cx - 50; wx += 22) {
+          px(ctx, wx, wy, 14, 10, isCrisis ? '#991b1b' : '#bae6fd');
+        }
+      }
+      // Paneles solares en nave
+      for (let sx = cx - 24; sx < cx + 80; sx += 26) {
+        px(ctx, sx, groundY - 108, 20, 8, '#0284c7');
+      }
+    } else if (tier === 4) {
+      // Complejo arquitectónico
+      px(ctx, cx - 180, groundY - 110, 96, 110, pal.wall);
+      px(ctx, cx - 72, groundY - 172, 144, 172, '#1e293b');
+      px(ctx, cx - 76, groundY - 180, 152, 8, pal.accent);
+      px(ctx, cx + 84, groundY - 124, 96, 124, pal.wall);
+      // Cristalería central
+      for (let wy = groundY - 160; wy < groundY - 16; wy += 14) {
+        for (let wx = cx - 60; wx < cx + 60; wx += 18) {
+          px(ctx, wx, wy, 12, 8, isCrisis ? '#7f1d1d' : (wy % 28 === 0 ? '#fde68a' : '#38bdf8'));
+        }
+      }
+      // Antena / Satélite
+      px(ctx, cx - 2, groundY - 210, 4, 30, '#94a3b8');
+      px(ctx, cx - 6, groundY - 214, 12, 4, isCrisis ? '#ef4444' : '#f5b942');
+    } else {
+      // Nivel 5: Rascacielos Corporativo Global
+      px(ctx, cx - 210, groundY - 135, 92, 135, '#1e293b');
+      px(ctx, cx + 118, groundY - 150, 92, 150, '#1e293b');
+      // Torre principal
+      px(ctx, cx - 68, groundY - 212, 136, 212, '#0f172a');
+      px(ctx, cx - 50, groundY - 242, 100, 30, '#1e293b');
+      px(ctx, cx - 70, groundY - 214, 140, 4, pal.accent);
+      px(ctx, cx - 52, groundY - 244, 104, 4, pal.accent);
+      // Aguja
+      px(ctx, cx - 3, groundY - 280, 6, 36, '#e2e8f0');
+      const beacon = Math.sin(t * 6) > 0 ? '#ef4444' : '#fde047';
+      px(ctx, cx - 5, groundY - 284, 10, 6, isCrisis ? '#ef4444' : beacon);
+      // Ventanas encendidas
+      for (let wy = groundY - 200; wy < groundY - 14; wy += 12) {
+        for (let wx = cx - 56; wx < cx + 56; wx += 14) {
+          px(ctx, wx, wy, 9, 6, isCrisis ? '#7f1d1d' : ((wx + wy) % 3 === 0 ? '#fde047' : '#38bdf8'));
+        }
+      }
+      // Órbita satelital minimalista
+      const satX = cx + Math.cos(t * 1.1) * 140;
+      const satY = 48 + Math.sin(t * 1.1) * 14;
+      px(ctx, satX - 10, satY - 2, 20, 4, '#38bdf8');
+      px(ctx, satX - 3, satY - 4, 6, 8, '#f8fafc');
+    }
+
+    // Grietas, humo y fuego si hay colapso por corrupción
+    if (fireAmt > 0 || isCrisis) {
+      for (let i = 0; i < 6; i++) {
+        const fx = cx - 60 + i * 24 + Math.sin(t * 12 + i) * 4;
+        const fy = groundY - 30 - ((i * 19) % 70);
+        const fh = 10 + Math.abs(Math.sin(t * 9 + i)) * 18;
+        px(ctx, fx, fy - fh, 12, fh, i % 2 === 0 ? '#ef4444' : '#f97316');
+        px(ctx, fx + 3, fy - fh + 4, 6, fh * 0.5, '#fde047');
+        // Humo
+        px(ctx, fx - 4, fy - fh - 16 - ((t * 18 + i * 10) % 24), 16, 12, 'rgba(30,30,35,0.75)');
+      }
+    }
+  }
+
+  function drawWorldMap(ctx, w, h, t) {
+    ctx.imageSmoothingEnabled = false;
+    // Fondo océano
+    ctx.fillStyle = state.globalCrisisActive ? '#1b0f12' : '#091526';
+    ctx.fillRect(0, 0, w, h);
+
+    // Rejilla sutil
+    ctx.strokeStyle = state.globalCrisisActive ? 'rgba(239,68,68,0.12)' : 'rgba(56,189,248,0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // Bloques continentales en pixel art
+    const landColor = state.globalCrisisActive ? '#3b2326' : '#1e3a4c';
+    const landBlocks = [
+      // Norteamérica
+      [60, 62, 130, 82], [90, 144, 65, 36], [132, 180, 26, 22],
+      // Sudamérica
+      [165, 198, 72, 92], [185, 290, 32, 26],
+      // Europa
+      [272, 68, 92, 64], [286, 132, 40, 14],
+      // África
+      [270, 148, 94, 114], [298, 262, 40, 28],
+      // Asia
+      [364, 58, 190, 108], [410, 166, 90, 36], [508, 106, 36, 48],
+      // Oceanía
+      [496, 224, 72, 48]
+    ];
+    for (const [bx, by, bw, bh] of landBlocks) {
+      px(ctx, bx, by, bw, bh, landColor);
+      px(ctx, bx, by, bw, 3, state.globalCrisisActive ? '#5c2d31' : '#2d5770');
+    }
+
+    // Rutas comerciales entre países desbloqueados
+    const origin = COUNTRIES[state.countryId].mapPos;
+    for (const cid of state.unlockedCountries) {
+      if (cid === state.countryId) continue;
+      const target = COUNTRIES[cid].mapPos;
+      ctx.strokeStyle = state.globalCrisisActive ? 'rgba(239,68,68,0.45)' : 'rgba(245,185,66,0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(origin.x, origin.y);
+      ctx.lineTo(target.x, target.y);
+      ctx.stroke();
+
+      // Punto de carga animado
+      const p = (t * 0.25) % 1;
+      const cx = origin.x + (target.x - origin.x) * p;
+      const cy = origin.y + (target.y - origin.y) * p;
+      px(ctx, cx - 3, cy - 3, 6, 6, state.globalCrisisActive ? '#ef4444' : '#fde047');
+    }
+
+    // Marcadores de los 5 países
+    for (const key in COUNTRIES) {
+      const c = COUNTRIES[key];
+      const unlocked = state.unlockedCountries.includes(key);
+      const isHome = key === state.countryId;
+      const x = c.mapPos.x;
+      const y = c.mapPos.y;
+
+      const dotColor = state.globalCrisisActive
+        ? (unlocked ? '#ef4444' : '#4b5563')
+        : (isHome ? '#f5b942' : (unlocked ? '#22c55e' : '#64748b'));
+
+      if (unlocked && !state.globalCrisisActive) {
+        const pulse = 8 + Math.sin(t * 4) * 3;
+        ctx.fillStyle = isHome ? 'rgba(245,185,66,0.22)' : 'rgba(34,197,94,0.20)';
+        ctx.fillRect(x - pulse, y - pulse, pulse * 2, pulse * 2);
+      }
+
+      px(ctx, x - 5, y - 5, 10, 10, dotColor);
+      px(ctx, x - 2, y - 2, 4, 4, '#f8fafc');
+
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = unlocked ? '#f8fafc' : '#94a3b8';
+      ctx.fillText(c.short, x + 8, y + 4);
+    }
+  }
+
+  /* =====================================================================
+     LÓGICA DE JUEGO: DILEMAS, CAJA NEGRA Y CONSECUENCIAS DIFERIDAS
+     ===================================================================== */
+  function openRandomDilemma() {
+    if (state.pausedByModal || state.ended) return;
+    let pool = DILEMMAS.filter(d => !state.usedDilemmas.has(d.id));
+    if (pool.length === 0) {
+      state.usedDilemmas.clear();
+      pool = DILEMMAS.slice();
+    }
+    const d = pool[Math.floor(Math.random() * pool.length)];
+    state.usedDilemmas.add(d.id);
+    state.pausedByModal = true;
+
+    document.getElementById('dilemma-category').textContent = d.category;
+    document.getElementById('dilemma-date').textContent = `Año ${state.year} · ${MONTHS[state.month]}`;
+    document.getElementById('dilemma-title').textContent = d.title;
+    document.getElementById('dilemma-desc').textContent = d.desc;
+
+    const optsBox = document.getElementById('dilemma-options');
+    optsBox.innerHTML = '';
+
+    // Mezclar orden para que nunca sea predecible
+    const shuffled = d.options.slice().sort(() => Math.random() - 0.5);
+    shuffled.forEach(opt => {
+      const btn = document.createElement('button');
+      // Estilo estrictamente neutral: cero pistas de color o moral
+      btn.className = 'btn-pixel w-full text-left p-3 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 hover:border-amber-400 transition-colors';
+      btn.innerHTML = `
+        <div class="text-xs sm:text-sm font-bold text-slate-100">${opt.label}</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">${opt.effectText}</div>
+      `;
+      btn.addEventListener('click', () => resolveDilemma(d, opt));
+      optsBox.appendChild(btn);
+    });
+
+    document.getElementById('dilemma-modal').classList.remove('hidden');
+  }
+
+  function resolveDilemma(dilemma, option) {
+    const baseScale = Math.max(8000, getNetWorth());
+    const delta = Math.round(baseScale * option.cashPct);
+    state.cash += delta;
+
+    // Registro silencioso en Caja Negra si fue un acto ilícito
+    if (option.corrupt) {
+      state.blackBox.push({
+        id: dilemma.id + '_' + state.year + '_' + state.month,
+        year: state.year,
+        month: MONTHS[state.month],
+        country: getCountry().name,
+        category: dilemma.category,
+        title: dilemma.title,
+        severity: option.severity || 2,
+        confession: option.confession
+      });
+    }
+
+    // Crónica neutral (nunca revela si fue corrupción)
+    const sign = delta >= 0 ? '+' : '';
+    addLog(`Decisión tomada en <b>${dilemma.title}</b> (${sign}${fmtMoney(delta)}).`, 'normal');
+
+    document.getElementById('dilemma-modal').classList.add('hidden');
+    state.pausedByModal = false;
+    state.nextDilemmaIn = 5 + Math.floor(Math.random() * 6);
+    updateUI();
+  }
+
+  function checkBlackBoxDetonation() {
+    if (state.blackBox.length === 0 || state.pausedByModal || state.ended) return;
+
+    const c = getCountry();
+    const qaMitigation = 1 - Math.min(0.45, state.qaLevel * 0.08);
+
+    // Probabilidad crece según tamaño de la caja negra
+    const count = state.blackBox.length;
+    const chance = Math.min(0.85, (0.28 + count * 0.12) * c.auditChanceMult);
+    if (Math.random() > chance) return;
+
+    state.pausedByModal = true;
+
+    // Si acumuló 3+ actos ocultos -> MEGACRISIS GLOBAL
+    if (count >= 3) {
+      const victims = state.blackBox.splice(0, state.blackBox.length);
+      state.triggeredHistory.push(...victims);
+      const lossRatio = Math.max(0.42, 0.72 * qaMitigation);
+      const cashLoss = Math.round(Math.max(0, state.cash) * lossRatio);
+      const fine = Math.round(Math.max(25000, getNetWorth() * 0.35 * qaMitigation));
+      state.cash -= (cashLoss + fine);
+      state.globalCrisisActive = true;
+      state.crisisMonthsLeft = 10;
+      state.fireIntensity = 1;
+
+      showConsequenceModal(
+        'MEGACRISIS GLOBAL PROVOCADA',
+        'El colapso encadenado de tus prácticas ocultas ha estallado en los mercados internacionales. Bancos congelan líneas de crédito, las rutas se detienen y la confianza pública se desploma.',
+        victims,
+        `Pérdida directa en cuentas y sanciones: -${fmtMoney(cashLoss + fine)} · Ingresos globales reducidos al 35% durante 10 meses.`,
+        true
+      );
+      addLog(`INFORME OFICIAL: Megacrisis provocada por cadena de irregularidades (${victims.length} cargos). Impacto: -${fmtMoney(cashLoss + fine)}.`, 'danger');
+    } else {
+      // Consecuencia severa local
+      const item = state.blackBox.shift();
+      state.triggeredHistory.push(item);
+      const penalty = Math.round(Math.max(12000, getNetWorth() * (0.18 + item.severity * 0.07) * qaMitigation));
+      state.cash -= penalty;
+      state.crisisMonthsLeft = 5;
+      state.fireIntensity = 1;
+
+      showConsequenceModal(
+        'COLAPSO Y SANCIÓN SEVERA',
+        'Una auditoría independiente y la caída de una estructura han dejado al descubierto una decisión del pasado. El golpe es inmediato y sin margen de negociación.',
+        [item],
+        `Sanción y reparación de daños: -${fmtMoney(penalty)} · Operación restringida durante 5 meses.`,
+        false
+      );
+      addLog(`SANCIÓN (${item.year}·${item.month}): ${item.confession} Impacto: -${fmtMoney(penalty)}.`, 'danger');
+    }
+
+    updateUI();
+  }
+
+  function showConsequenceModal(title, summary, items, impactText, isGlobal) {
+    document.getElementById('cons-tag').textContent = isGlobal ? 'ALERTA SISTÉMICA · MEGACRISIS' : 'INFORME OFICIAL DE DAÑOS';
+    document.getElementById('cons-date').textContent = `Año ${state.year} · ${MONTHS[state.month]}`;
+    document.getElementById('cons-title').textContent = title;
+    document.getElementById('cons-summary').textContent = summary;
+
+    const details = document.getElementById('cons-details');
+    details.innerHTML = items.map(it => `
+      <div class="border-l-2 border-red-500 pl-2.5">
+        <div class="text-red-300 font-bold">Año ${it.year} (${it.month}) · ${it.country} — ${it.category}</div>
+        <div class="text-slate-300">${it.confession}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('cons-impact').textContent = impactText;
+    document.getElementById('consequence-modal').classList.remove('hidden');
+  }
+
+  function triggerEndScreen(victory) {
+    state.ended = true;
+    state.speed = 0;
+    const modal = document.getElementById('end-modal');
+    const box = document.getElementById('end-box');
+    const title = document.getElementById('end-title');
+    const sub = document.getElementById('end-subtitle');
+    const stats = document.getElementById('end-stats');
+    const hist = document.getElementById('end-history');
+
+    if (victory) {
+      box.className = 'bg-[#111827] border-2 border-amber-400 rounded-xl max-w-2xl w-full p-6 shadow-2xl';
+      title.className = 'font-pixel text-lg sm:text-2xl text-amber-400 text-center';
+      title.textContent = 'CIMIENTOS INQUEBRANTABLES · #1 MUNDIAL';
+      sub.textContent = 'Has alcanzado la cima económica por la vía lícita. Cada edificio, fábrica y ruta se sostiene sobre bases reales, sin deudas ocultas ni ruinas encubiertas.';
+    } else {
+      box.className = 'bg-[#140e11] border-2 border-red-600 rounded-xl max-w-2xl w-full p-6 shadow-2xl';
+      title.className = 'font-pixel text-lg sm:text-2xl text-red-400 text-center';
+      title.textContent = 'QUIEBRA Y CAÍDA';
+      sub.textContent = 'El peso de las pérdidas, la deuda y los daños acumulados ha destruido tu imperio. La estructura cedió desde sus propios cimientos.';
+    }
+
+    stats.innerHTML = `
+      <div class="bg-slate-900 p-2.5 rounded border border-slate-700"><div class="text-[10px] text-slate-400">Año Final</div><div class="text-sm font-bold text-slate-100">Año ${state.year}</div></div>
+      <div class="bg-slate-900 p-2.5 rounded border border-slate-700"><div class="text-[10px] text-slate-400">Patrimonio</div><div class="text-sm font-bold text-amber-400">${fmtMoney(getNetWorth())}</div></div>
+      <div class="bg-slate-900 p-2.5 rounded border border-slate-700"><div class="text-[10px] text-slate-400">Países</div><div class="text-sm font-bold text-slate-100">${state.unlockedCountries.length}/5</div></div>
+      <div class="bg-slate-900 p-2.5 rounded border border-slate-700"><div class="text-[10px] text-slate-400">Irregularidades</div><div class="text-sm font-bold ${state.triggeredHistory.length > 0 ? 'text-red-400' : 'text-emerald-400'}">${state.triggeredHistory.length}</div></div>
+    `;
+
+    const allBad = [...state.triggeredHistory, ...state.blackBox];
+    if (allBad.length === 0) {
+      hist.innerHTML = `<div class="text-emerald-400 font-bold">Historial limpio: cero sanciones, cero irregularidades registradas.</div>`;
+    } else {
+      hist.innerHTML = `<div class="text-red-400 font-bold mb-1">Registro de actos que erosionaron la obra:</div>` +
+        allBad.map(it => `<div>• <b>Año ${it.year} (${it.month}):</b> ${it.confession}</div>`).join('');
+    }
+
+    modal.classList.remove('hidden');
+  }
+
+  /* =====================================================================
+     AVANCE MENSUAL
+     ===================================================================== */
+  function advanceMonth() {
+    if (state.pausedByModal || state.ended) return;
+
+    state.month++;
+    if (state.month >= 12) {
+      state.month = 0;
+      state.year++;
+    }
+
+    const flow = getMonthlyNetFlow();
+    state.cash += flow;
+
+    if (state.crisisMonthsLeft > 0) {
+      state.crisisMonthsLeft--;
+      if (state.crisisMonthsLeft === 0) {
+        state.globalCrisisActive = false;
+        state.fireIntensity = 0;
+        addLog('Los mercados comienzan a estabilizarse tras la crisis.', 'gold');
+      }
+    }
+
+    // Dilemas periódicos
+    state.nextDilemmaIn--;
+    if (state.nextDilemmaIn <= 0) {
+      openRandomDilemma();
+    }
+
+    // Revisión oculta de la Caja Negra
+    state.nextCheckIn--;
+    if (state.nextCheckIn <= 0) {
+      state.nextCheckIn = 10 + Math.floor(Math.random() * 16);
+      checkBlackBoxDetonation();
+    }
+
+    // Comprobar Derrota por quiebra severa
+    const nw = getNetWorth();
+    if (nw < -Math.max(50000, getCountry().startCash * 2) || (state.cash < -500000 && nw < 0)) {
+      triggerEndScreen(false);
+      return;
+    }
+
+    // Comprobar Victoria (#1 Mundial)
+    if (nw >= VICTORY_TARGET) {
+      // Si aún tiene corrupción oculta sin detonar, auditoría final obligatoria
+      if (state.blackBox.length > 0) {
+        checkBlackBoxDetonation();
+        if (state.blackBox.length > 0) {
+          state.nextCheckIn = 1;
+        }
+      } else {
+        triggerEndScreen(true);
+        return;
+      }
+    }
+
+    updateUI();
+  }
+
+  /* =====================================================================
+     RENDERIZADO DE UI Y LISTAS
+     ===================================================================== */
+  function renderAssets() {
+    const box = document.getElementById('assets-list');
+    box.innerHTML = '';
+    for (const def of ASSET_DEFS) {
+      const count = state.assets[def.id] || 0;
+      const cost = getAssetCost(def, count);
+      const canBuy = state.cash >= cost;
+      const unitInc = def.income * getCountry().incomeMult * getExpansionMult();
+
+      const div = document.createElement('div');
+      div.className = 'bg-slate-900/80 border border-slate-700/90 rounded-lg p-2.5 flex items-center justify-between gap-2';
+      div.innerHTML = `
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">${def.tier}</span>
+            <span class="text-xs font-bold text-slate-100 truncate">${def.name}</span>
+            <span class="text-[11px] font-bold text-amber-400">x${count}</span>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-0.5 truncate">${def.desc}</div>
+          <div class="text-[10px] text-emerald-400 mt-0.5">+${fmtMoney(unitInc)}/mes bruto c/u</div>
+        </div>
+        <button data-buy="${def.id}" ${canBuy ? '' : 'disabled'} class="btn-pixel shrink-0 px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold">
+          ${fmtMoney(cost)}
+        </button>
+      `;
+      box.appendChild(div);
+    }
+
+    box.querySelectorAll('[data-buy]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-buy');
+        const def = ASSET_DEFS.find(a => a.id === id);
+        const count = state.assets[id] || 0;
+        const cost = getAssetCost(def, count);
+        if (state.cash >= cost) {
+          state.cash -= cost;
+          state.assets[id] = count + 1;
+          addLog(`Adquirida unidad de <b>${def.name}</b> (${fmtMoney(cost)}).`, 'good');
+          updateUI();
+        }
+      });
+    });
+  }
+
+  function renderExpansion() {
+    const box = document.getElementById('expand-list');
+    box.innerHTML = '';
+    for (const key in COUNTRIES) {
+      const c = COUNTRIES[key];
+      const unlocked = state.unlockedCountries.includes(key);
+      const isHome = key === state.countryId;
+      const canBuy = !unlocked && state.cash >= c.expandCost;
+
+      const div = document.createElement('div');
+      div.className = 'bg-slate-900/80 border border-slate-700 rounded-lg p-3 flex items-center justify-between gap-2';
+      div.innerHTML = `
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-100">${c.name}</span>
+            ${isHome ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Sede Matriz</span>' : ''}
+            ${unlocked && !isHome ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Operativa (+35%)</span>' : ''}
+          </div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Fiscalidad: ${Math.round(c.taxRate * 100)}% · Interés base: ${(c.interestRate * 100).toFixed(1)}%/m</div>
+        </div>
+        ${unlocked
+          ? '<span class="text-[11px] font-bold text-emerald-400 shrink-0">Activa</span>'
+          : `<button data-exp="${key}" ${canBuy ? '' : 'disabled'} class="btn-pixel shrink-0 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">${fmtMoney(c.expandCost)}</button>`
+        }
+      `;
+      box.appendChild(div);
+    }
+
+    box.querySelectorAll('[data-exp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cid = btn.getAttribute('data-exp');
+        const c = COUNTRIES[cid];
+        if (!state.unlockedCountries.includes(cid) && state.cash >= c.expandCost) {
+          state.cash -= c.expandCost;
+          state.unlockedCountries.push(cid);
+          addLog(`Expansión completada: nueva sede operativa en <b>${c.name}</b>.`, 'gold');
+          updateUI();
+        }
+      });
+    });
+  }
+
+  function updateUI() {
+    if (!state.started) return;
+    const nw = getNetWorth();
+    const flow = getMonthlyNetFlow();
+    const rank = getWorldRank();
+    const tier = getVisualTier();
+
+    document.getElementById('hud-date').textContent = `Año ${state.year} · ${MONTHS[state.month]}`;
+    document.getElementById('hud-country-badge').textContent = getCountry().short;
+    document.getElementById('hud-networth').textContent = fmtMoney(nw);
+    document.getElementById('hud-cash').textContent = fmtMoney(state.cash);
+    const flowEl = document.getElementById('hud-flow');
+    flowEl.textContent = (flow >= 0 ? '+' : '') + fmtMoney(flow);
+    flowEl.className = `font-bold ml-1 ${flow >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+    document.getElementById('hud-debt').textContent = fmtMoney(state.debt);
+    document.getElementById('hud-rank').textContent = `#${rank.toLocaleString('es-ES')}`;
+
+    const pct = Math.max(0, Math.min(100, (nw / VICTORY_TARGET) * 100));
+    document.getElementById('progress-text').textContent = `${pct.toFixed(pct < 1 ? 3 : 2)}%`;
+    document.getElementById('progress-bar').style.width = `${Math.max(pct, 0.3)}%`;
+
+    document.getElementById('stat-tier').textContent = `Nivel ${tier} / 5`;
+    document.getElementById('stat-countries').textContent = `${state.unlockedCountries.length} / 5`;
+    document.getElementById('stat-quality').textContent = state.qaLevel === 0 ? 'Básica (Nv. 0)' : `Control Nv. ${state.qaLevel}`;
+    const econEl = document.getElementById('stat-economy');
+    if (state.globalCrisisActive) {
+      econEl.textContent = 'Megacrisis';
+      econEl.className = 'text-xs sm:text-sm font-bold text-red-400 mt-0.5';
+    } else if (state.crisisMonthsLeft > 0) {
+      econEl.textContent = 'Tensión Local';
+      econEl.className = 'text-xs sm:text-sm font-bold text-amber-400 mt-0.5';
+    } else {
+      econEl.textContent = 'Estable';
+      econEl.className = 'text-xs sm:text-sm font-bold text-emerald-400 mt-0.5';
+    }
+
+    document.getElementById('scene-label').textContent = state.view === 'local'
+      ? `Nivel ${tier} · ${getTierName(tier)}`
+      : `Red Comercial Global (${state.unlockedCountries.length}/5 regiones)`;
+
+    const banner = document.getElementById('crisis-banner');
+    const container = document.getElementById('canvas-container');
+    if (state.globalCrisisActive || state.crisisMonthsLeft > 0) {
+      banner.classList.remove('hidden');
+      container.classList.add('crisis-pulse');
+      document.getElementById('crisis-banner-text').textContent = state.globalCrisisActive
+        ? 'MEGACRISIS GLOBAL ACTIVA'
+        : 'RESTRICCIÓN OPERATIVA EN CURSO';
+      document.getElementById('crisis-banner-timer').textContent = `${state.crisisMonthsLeft} meses restantes`;
+    } else {
+      banner.classList.add('hidden');
+      container.classList.remove('crisis-pulse');
+    }
+
+    // QA Upgrade
+    const qaCost = Math.round(25000 * Math.pow(2.4, state.qaLevel));
+    document.getElementById('qa-level-badge').textContent = `Nv. ${state.qaLevel}`;
+    document.getElementById('qa-cost').textContent = fmtMoney(qaCost);
+    document.getElementById('btn-buy-qa').disabled = state.cash < qaCost;
+
+    // Banco
+    document.getElementById('bank-debt').textContent = fmtMoney(state.debt);
+    document.getElementById('bank-interest-rate').textContent = `${(getCountry().interestRate * 100).toFixed(1)}%`;
+    document.getElementById('bank-limit').textContent = fmtMoney(Math.max(0, getCreditLimit() - state.debt));
+    document.getElementById('bank-interest-cost').textContent = fmtMoney(getMonthlyInterest());
+
+    renderAssets();
+    renderExpansion();
+  }
+
+  /* =====================================================================
+     INICIALIZACIÓN DE PANTALLA DE SELECCIÓN DE PAÍS
+     ===================================================================== */
+  function initStartScreen() {
+    const grid = document.getElementById('country-grid');
+    grid.innerHTML = '';
+
+    for (const key in COUNTRIES) {
+      const c = COUNTRIES[key];
+      const card = document.createElement('button');
+      card.className = `card-country text-left p-3.5 rounded-xl bg-[#111827] border ${key === state.countryId ? 'border-amber-400' : 'border-[#28354a]'}`;
+      card.innerHTML = `
+        <div class="font-pixel text-xs text-slate-100">${c.short}</div>
+        <div class="mt-1.5 inline-block text-[9px] px-1.5 py-0.5 rounded border ${c.diffColor}">${c.difficulty}</div>
+        <div class="mt-2.5 text-[10px] text-slate-400">Inicio: <span class="text-slate-200">${fmtMoney(c.startCash)}</span></div>
+        <div class="text-[10px] text-slate-400">Fiscalidad: <span class="text-slate-200">${Math.round(c.taxRate * 100)}%</span></div>
+      `;
+      card.addEventListener('click', () => {
+        state.countryId = key;
+        initStartScreen();
+      });
+      grid.appendChild(card);
+    }
+
+    const c = COUNTRIES[state.countryId];
+    document.getElementById('preview-name').textContent = c.name;
+    document.getElementById('preview-diff').textContent = `Dificultad: ${c.difficulty}`;
+    document.getElementById('preview-diff').className = `text-[10px] px-2 py-0.5 rounded border uppercase ${c.diffColor}`;
+    document.getElementById('preview-story').textContent = c.story;
+    document.getElementById('preview-stats').innerHTML = `
+      <span>Capital: <b class="text-amber-300">${fmtMoney(c.startCash)}</b></span>
+      <span>Interés: <b class="text-slate-200">${(c.interestRate * 100).toFixed(1)}%/m</b></span>
+      <span>Impuestos: <b class="text-slate-200">${Math.round(c.taxRate * 100)}%</b></span>
+      <span>Entorno: <b class="text-slate-200">${c.homeLabel}</b></span>
+    `;
+
+    const pCanvas = document.getElementById('preview-canvas');
+    const pCtx = pCanvas.getContext('2d');
+    drawLocalScene(pCtx, pCanvas.width, pCanvas.height, c, 1, 0, false, 0);
+  }
+
+  function startGame() {
+    const c = getCountry();
+    state.started = true;
+    state.ended = false;
+    state.year = 1;
+    state.month = 0;
+    state.speed = 1;
+    state.pausedByModal = false;
+    state.cash = c.startCash;
+    state.debt = 0;
+    state.qaLevel = 0;
+    state.assets = { comercio: 1 };
+    state.unlockedCountries = [c.id];
+    state.blackBox = [];
+    state.triggeredHistory = [];
+    state.usedDilemmas = new Set();
+    state.crisisMonthsLeft = 0;
+    state.globalCrisisActive = false;
+    state.fireIntensity = 0;
+    state.nextDilemmaIn = 4;
+    state.nextCheckIn = 14;
+
+    document.getElementById('log-list').innerHTML = '';
+    addLog(`Inicio de obra en <b>${c.name}</b> (${c.homeLabel}) con ${fmtMoney(c.startCash)}.`, 'gold');
+
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    document.getElementById('game-screen').classList.add('flex');
+    document.getElementById('end-modal').classList.add('hidden');
+
+    updateUI();
+  }
+
+  /* =====================================================================
+     BUCLE PRINCIPAL DE ANIMACIÓN Y TIEMPO
+     ===================================================================== */
+  const mainCanvas = document.getElementById('main-canvas');
+  const mainCtx = mainCanvas.getContext('2d');
+
+  function gameLoop(ts) {
+    if (!state.lastTick) state.lastTick = ts;
+    const dt = Math.min(0.1, (ts - state.lastTick) / 1000);
+    state.lastTick = ts;
+    state.animTime += dt;
+
+    if (state.started && !state.pausedByModal && !state.ended && state.speed > 0) {
+      const monthDuration = state.speed === 1 ? 2.6 : (state.speed === 2 ? 1.3 : 0.65);
+      state.tickAccum += dt;
+      if (state.tickAccum >= monthDuration) {
+        state.tickAccum -= monthDuration;
+        advanceMonth();
+      }
+    }
+
+    if (state.started) {
+      if (state.view === 'local') {
+        drawLocalScene(
+          mainCtx, mainCanvas.width, mainCanvas.height,
+          getCountry(), getVisualTier(), state.animTime,
+          state.globalCrisisActive, state.fireIntensity
+        );
+      } else {
+        drawWorldMap(mainCtx, mainCanvas.width, mainCanvas.height, state.animTime);
+      }
+    }
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  /* =====================================================================
+     EVENTOS DE INTERFAZ
+     ===================================================================== */
+  document.getElementById('btn-start-game').addEventListener('click', startGame);
+  document.getElementById('btn-restart').addEventListener('click', () => {
+    document.getElementById('end-modal').classList.add('hidden');
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('flex');
+    document.getElementById('start-screen').classList.remove('hidden');
+    state.started = false;
+    initStartScreen();
+  });
+
+  document.getElementById('btn-cons-close').addEventListener('click', () => {
+    document.getElementById('consequence-modal').classList.add('hidden');
+    state.pausedByModal = false;
+    if (getNetWorth() < -Math.max(50000, getCountry().startCash * 2)) {
+      triggerEndScreen(false);
+    }
+    updateUI();
+  });
+
+  document.querySelectorAll('.speed-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.speed = Number(btn.getAttribute('data-speed'));
+      document.querySelectorAll('.speed-btn').forEach(b => {
+        const active = Number(b.getAttribute('data-speed')) === state.speed;
+        b.className = `speed-btn btn-pixel px-2 py-1 text-[11px] rounded border ${active ? 'border-amber-400 bg-amber-500/20 text-amber-300 font-bold' : 'border-slate-700 bg-slate-800 hover:border-amber-400 text-slate-200'}`;
+      });
+    });
+  });
+
+  document.getElementById('btn-view-local').addEventListener('click', () => {
+    state.view = 'local';
+    document.getElementById('btn-view-local').className = 'btn-pixel px-3 py-1 rounded text-[11px] font-bold border border-amber-400 bg-amber-500/15 text-amber-300';
+    document.getElementById('btn-view-map').className = 'btn-pixel px-3 py-1 rounded text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-slate-300 hover:border-amber-400';
+    updateUI();
+  });
+
+  document.getElementById('btn-view-map').addEventListener('click', () => {
+    state.view = 'map';
+    document.getElementById('btn-view-map').className = 'btn-pixel px-3 py-1 rounded text-[11px] font-bold border border-amber-400 bg-amber-500/15 text-amber-300';
+    document.getElementById('btn-view-local').className = 'btn-pixel px-3 py-1 rounded text-[11px] font-bold border border-slate-700 bg-slate-800/70 text-slate-300 hover:border-amber-400';
+    updateUI();
+  });
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-tab');
+      state.activeTab = target;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('tab-active', b === btn);
+        b.classList.toggle('text-slate-400', b !== btn);
+      });
+      ['assets', 'expand', 'bank', 'log'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== target);
+      });
+    });
+  });
+
+  document.getElementById('btn-buy-qa').addEventListener('click', () => {
+    const cost = Math.round(25000 * Math.pow(2.4, state.qaLevel));
+    if (state.cash >= cost) {
+      state.cash -= cost;
+      state.qaLevel++;
+      addLog(`Reforzado control interno y auditoría técnica (Nivel ${state.qaLevel}).`, 'good');
+      updateUI();
+    }
+  });
+
+  document.querySelectorAll('.loan-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pct = Number(btn.getAttribute('data-loan'));
+      const avail = Math.max(0, getCreditLimit() - state.debt);
+      const amount = Math.round(avail * pct);
+      if (amount > 0) {
+        state.debt += amount;
+        state.cash += amount;
+        addLog(`Préstamo bancario suscrito: +${fmtMoney(amount)} de liquidez.`, 'normal');
+        updateUI();
+      }
+    });
+  });
+
+  document.querySelectorAll('.repay-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pct = Number(btn.getAttribute('data-repay'));
+      if (state.debt <= 0) return;
+      const target = Math.round(state.debt * pct);
+      const pay = Math.min(target, Math.max(0, state.cash));
+      if (pay > 0) {
+        state.cash -= pay;
+        state.debt -= pay;
+        addLog(`Amortización de deuda realizada: ${fmtMoney(pay)}.`, 'good');
+        updateUI();
+      }
+    });
+  });
+
+  window.onload = function () {
+    initStartScreen();
+    requestAnimationFrame(gameLoop);
+  };
+})();
+</script>
+</body>
+</html>
