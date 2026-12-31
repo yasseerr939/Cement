@@ -14,9 +14,15 @@ assert(get('boot-status').hidden,'Bundle did not start');assert.match(get('origi
 const click=(action,value='')=>eventHandlers.click({target:{closest(sel){return sel==='[data-action]'?{dataset:{action,value},disabled:false}:null}}});
 click('origin','spain');assert(!get('start-btn').disabled);
 click('new');assert(get('start-screen').hidden);assert(!get('game-screen').hidden);assert.match(get('page').innerHTML,/Bundle Test/);
+assert.match(get('page').innerHTML,/quick-buy/);
+click('quick-buy','shop');
+assert.equal(JSON.parse(storage.get('cement.v2.save')).owned.spain.shop,2);
+click('nav','more');assert.match(get('page').innerHTML,/Finanzas/);
+click('nav','finance');assert.match(get('page').innerHTML,/history-chart/);
+click('nav','overview');
 click('step');assert.match(get('game-date').textContent,/Febrero/);
 click('nav','business');assert.match(get('page').innerHTML,/Comercio de barrio/);click('buy','shop');
-const save=JSON.parse(storage.get('cement.v2.save'));assert.equal(save.owned.spain.shop,2);assert.equal(save.month,1);assert.equal(save.origin,'spain');
+const save=JSON.parse(storage.get('cement.v2.save'));assert.equal(save.owned.spain.shop,3);assert.equal(save.month,1);assert.equal(save.origin,'spain');
 click('nav','overview');click('view','home');assert.match(get('page').innerHTML,/Habitación alquilada/);
 click('menu');assert(!get('resume-btn').hidden);click('resume');assert.match(get('game-date').textContent,/Febrero/);
 console.log('PASS production HTML: real bundle parses, boots, starts, advances, builds, saves and resumes');
